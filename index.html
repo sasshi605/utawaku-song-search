@@ -161,7 +161,7 @@
 <div class="wrap">
   <div class="eyebrow">Setlist Search</div>
   <h1>歌枠ソング検索</h1>
-  <p class="sub">曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。</p>
+  <p class="sub">曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。<br>スペースで区切ると、すべての語を含む曲に絞り込めます。</p>
 
   <!-- 総曲数と検索結果件数の表示エリア -->
   <p class="count-badge" id="totalBadge" style="display:block;">総曲数を読み込み中…</p>
@@ -243,7 +243,7 @@ function renderStreamerOptions(streamers){
   if(selected && streamers.includes(selected)) streamerFilterEl.value = selected;
 }
 
-// Code.gsのsearchSongsと同じ絞り込み
+// 検索語をスペースで区切り、すべての語を含む曲に絞り込む（配信者を選んでいれば完全一致で絞る）
 function filterSongs(songs, query, streamer){
   const keywords = query.toLowerCase().split(/[\s\u3000]+/).filter(Boolean);
   return songs.filter(song => {
