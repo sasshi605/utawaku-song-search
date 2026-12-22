@@ -58,10 +58,6 @@
   .btn:hover{border-color:var(--ink-faint);}
   .btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700;}
   .btn-primary:hover{filter:brightness(1.06);}
-  .footbar{margin-top:18px;display:flex;justify-content:flex-end;}
-  .btn-text{background:none;border:none;color:var(--ink-faint);font-size:12px;padding:6px 4px;}
-  .btn-text:hover{color:var(--ink-secondary);}
-  .btn-text:disabled{opacity:0.6;cursor:default;}
 
   #status{color:var(--ink-faint);font-size:13px;padding:20px 4px;}
   #list{display:flex;flex-direction:column;overflow-x:auto;}
@@ -190,11 +186,6 @@
     <span></span><span>曲名</span><span>歌手名</span><span>配信者</span><span>配信日時</span><span>再生</span>
   </div>
   <div id="list"></div>
-
-  <!-- 画面右下のデータ再読み込みボタン -->
-  <div class="footbar">
-    <button class="btn btn-text" id="refreshBtn">🔄 最新データに更新</button>
-  </div>
 </div>
 
 <!-- ==========================================================================
@@ -348,23 +339,6 @@ $('#searchBtn').addEventListener('click', runSearch);
 searchEl.addEventListener('keydown', e => { if(e.key === 'Enter') runSearch(); });
 streamerFilterEl.addEventListener('change', () => { if(hasSearched) runSearch(); });
 sortModeEl.addEventListener('change', () => { if(hasSearched) renderSorted(); });
-
-const refreshBtn = $('#refreshBtn');
-const refreshBtnDefaultText = refreshBtn.textContent;
-refreshBtn.addEventListener('click', async () => {
-  refreshBtn.disabled = true;
-  refreshBtn.textContent = '更新中…';
-  try {
-    const songs = await fetchSongs(); // 失敗した場合は今のデータをそのまま使う
-    songsPromise = Promise.resolve(songs);
-    applySummary(songs);
-    refreshBtn.textContent = '更新しました ✓';
-    if (hasSearched) runSearch();
-  } catch(e) {
-    refreshBtn.textContent = '更新に失敗しました';
-  }
-  setTimeout(() => { refreshBtn.textContent = refreshBtnDefaultText; refreshBtn.disabled = false; }, 1500);
-});
 
 // 初期状態：案内文だけ表示し、曲データは裏で読み込んでおく
 listEl.innerHTML = `<div class="empty">🔍 曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。</div>`;
