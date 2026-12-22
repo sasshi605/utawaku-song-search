@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>歌枠ソング検索</title>
+<!-- Google Fontsから日本語フォントと等幅フォントを読み込み -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+<!-- ==========================================================================
+     1. デザイン・レイアウト定義（CSS）
+     ========================================================================== -->
+<style>
+  /* 画面全体で使うカラーパレット（ここを変えるだけで全体の配色を変更できる） */
+  :root{
+    --bg:#faf9f5; --bg-alt:#f1eff7; --panel:#ffffff;
+    --ink:#211e2e; --ink-secondary:#4d495c; --ink-faint:#726e82;
+    --accent:#e0a63a; --accent-ink:#221a08;
+    --badge-bg:#5b4bc4; --badge-ink:#ffffff;
+    --line:#e2dfe8;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:radial-gradient(ellipse 900px 500px at 50% -10%, #fff3dc 0%, var(--bg) 60%);
+    color:var(--ink);
+    font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', -apple-system, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+    min-height:100vh;
+    padding:36px 18px 60px;
+  }
+  .wrap{max-width:960px;margin:0 auto;}
+
+  /* タイトル周りの装飾 */
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace; font-size:11px; letter-spacing:.18em;
+    color:var(--accent); text-transform:uppercase; display:flex; align-items:center; gap:8px; margin-bottom:10px;
+  }
+  .eyebrow::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);}
+  h1{font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', sans-serif; font-weight:600; font-size:30px; margin:0 0 8px;}
+  .sub{color:var(--ink-secondary);font-size:13.5px;margin:0;}
+  .count-badge{font-family:'JetBrains Mono', monospace;color:var(--ink-faint);font-size:12px;margin-top:10px;}
+  .count-badge b{color:var(--ink-secondary);}
+
+  /* 検索バー・プルダウン・ボタン（スクロールしても画面上部に追従する） */
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 6px;position:sticky;top:10px;z-index:5;}
+  input,select{
+    font-family:inherit;font-size:14px;color:var(--ink);background:var(--bg-alt);
+    border:1px solid var(--line);border-radius:8px;padding:10px 12px;outline:none;
+  }
+  input:focus, select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,166,58,0.22);}
+  #search{flex:1 1 220px;min-width:160px;}
+  .btn{
+    font-family:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);
+    background:var(--bg-alt);color:var(--ink);border-radius:8px;padding:10px 14px;cursor:pointer;
+  }
+  .btn:hover{border-color:var(--ink-faint);}
+  .btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700;}
+  .btn-primary:hover{filter:brightness(1.06);}
+  .footbar{margin-top:18px;display:flex;justify-content:flex-end;}
+  .btn-text{background:none;border:none;color:var(--ink-faint);font-size:12px;padding:6px 4px;}
+  .btn-text:hover{color:var(--ink-secondary);}
+  .btn-text:disabled{opacity:0.6;cursor:default;}
+
+  #status{color:var(--ink-faint);font-size:13px;padding:20px 4px;}
+  #list{display:flex;flex-direction:column;overflow-x:auto;}
+
+  /* ヘッダー行（列名、PCのみ。6列のグリッド幅を下の .row と揃えている） */
+  .list-head{
+    display:grid;
+    grid-template-columns:30px minmax(180px,1fr) 160px 116px 118px 74px;
+    column-gap:14px;align-items:center;
+    padding:0 6px 8px;
+    font-family:'JetBrains Mono', monospace;font-size:10.5px;letter-spacing:.06em;
+    color:var(--ink-faint);text-transform:uppercase;border-bottom:1px solid var(--line);
+  }
+  .list-head span:last-child{text-align:right;}
+
+  /* 検索結果の1行分のレイアウト（PC表示時は6列の横並び） */
+  .row{
+    display:grid;
+    grid-template-columns:30px minmax(180px,1fr) 160px 116px 118px 74px;
+    grid-template-areas:"idx title artist streamer date play";
+    align-items:center;column-gap:14px;
+    padding:12px 6px;border-bottom:1px solid var(--line);
+  }
+  .row:hover{background:rgba(224,166,58,0.1);}
+  .idx{grid-area:idx;font-family:'JetBrains Mono', monospace;color:var(--ink-faint);font-size:11px;text-align:right;}
+
+  /* 曲名セル。PCでは曲名のみ、スマホでは曲名の下に歌手名を添える */
+  .title-cell{grid-area:title;min-width:0;}
+  .song-title{
+    min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', sans-serif;font-size:15px;font-weight:600;color:var(--ink);
+  }
+  .artist-line{display:none;} /* PCでは非表示（歌手名は独立列で表示するため） */
+
+  /* 歌手名・配信者・日時は各々独立した列。desktopではdisplay:contentsで
+     親.rowの列にそのまま参加させる */
+  .details{display:contents;}
+  .artist{
+    grid-area:artist;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    color:var(--ink-secondary);font-size:13px;
+  }
+  .streamer-cell{grid-area:streamer;min-width:0;}
+  .badge{
+    display:inline-block;max-width:100%;
+    font-family:'Zen Kaku Gothic New', sans-serif;font-size:12px;font-weight:700;
+    color:var(--badge-ink);background:var(--badge-bg);
+    padding:3px 10px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .badge-empty{color:var(--ink-faint);background:transparent;border:1px solid var(--line);}
+  .date{
+    grid-area:date;text-align:right;font-family:'JetBrains Mono', monospace;
+    font-size:11.5px;color:var(--ink-faint);white-space:nowrap;
+  }
+  .link-btn{
+    grid-area:play;justify-self:end;
+    font-family:'JetBrains Mono', monospace;font-size:11.5px;color:var(--accent-ink);background:var(--accent);
+    text-decoration:none;padding:6px 12px;border-radius:7px;white-space:nowrap;font-weight:700;
+  }
+  .link-btn.disabled{background:var(--bg-alt);color:var(--ink-faint);border:1px solid var(--line);pointer-events:none;}
+  .empty{text-align:center;color:var(--ink-faint);padding:50px 20px;font-size:13.5px;line-height:1.8;border:1px dashed var(--line);border-radius:12px;}
+
+  /* スマホ表示（画面幅640px以下）：1行目=曲名+歌手名（+再生ボタン）、2行目=配信者+日時 の2段組みに自動変形 */
+  @media (max-width: 640px){
+    body{padding:20px 12px 50px;}
+    h1{font-size:24px;}
+    .toolbar{position:static;}
+    #search{flex-basis:100%;min-width:0;}
+    .list-head{display:none;}
+
+    .row{
+      grid-template-columns:22px 1fr auto;
+      grid-template-areas:
+        "idx title play"
+        "details details details";
+      row-gap:8px;
+      padding:13px 4px;
+    }
+    .song-title{font-size:14.5px;}
+    .artist-line{
+      display:block;margin-top:3px;
+      font-size:12.5px;color:var(--ink-secondary);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    }
+    .artist{display:none;} /* 歌手名は曲名の下（.artist-line）で表示するので独立列は非表示 */
+
+    .details{
+      grid-area:details;
+      display:flex;justify-content:space-between;align-items:center;gap:10px;
+      padding-left:30px;
+    }
+    .streamer-cell{min-width:0;}
+    .date{text-align:right;flex:0 0 auto;}
+  }
+</style>
+</head>
+
+<!-- ==========================================================================
+     2. 画面の骨組み・UI部品（HTML）
+     ========================================================================== -->
+<body>
+<div class="wrap">
+  <div class="eyebrow">Setlist Search</div>
+  <h1>歌枠ソング検索</h1>
+  <p class="sub">曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。</p>
+
+  <!-- 総曲数と検索結果件数の表示エリア -->
+  <p class="count-badge" id="totalBadge" style="display:block;">総曲数を読み込み中…</p>
+  <div class="count-badge" id="countBadge" style="display:none;">検索結果 <b id="countNum">0</b>件</div>
+
+  <!-- 検索フォーム・フィルタ・並び替えツールバー -->
+  <div class="toolbar">
+    <input id="search" type="text" placeholder="曲名・歌手名・配信者で検索（スペース区切りでAND検索）">
+    <select id="streamerFilter"><option value="">配信者：すべて</option></select>
+    <select id="sortMode">
+      <option value="date-desc">配信日時が新しい順</option>
+      <option value="date-asc">配信日時が古い順</option>
+      <option value="song">曲名順</option>
+      <option value="streamer">配信者順</option>
+    </select>
+    <button class="btn btn-primary" id="searchBtn">検索</button>
+  </div>
+
+  <!-- 検索結果のリスト表示エリア -->
+  <div id="status"></div>
+  <div class="list-head" id="listHead" style="display:none;">
+    <span></span><span>曲名</span><span>歌手名</span><span>配信者</span><span>配信日時</span><span>再生</span>
+  </div>
+  <div id="list"></div>
+
+  <!-- 画面右下のデータ再読み込みボタン -->
+  <div class="footbar">
+    <button class="btn btn-text" id="refreshBtn">🔄 最新データに更新</button>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     3. 画面の動きとデータ読み込み（JavaScript）
+     ========================================================================== -->
+<script>
+const DATA_URL = 'songs.json'; // index.htmlと同じ場所に置く
+let songsPromise = null;   // 読み込み済み（または読み込み中）の全曲データ
+let currentResults = [];   // 直近の検索結果（この中だけをソートし直す）
+let hasSearched = false;
+const $ = s => document.querySelector(s);
+const listEl = $('#list'), statusEl = $('#status'), countEl = $('#countNum'), countBadge = $('#countBadge');
+const searchEl = $('#search'), streamerFilterEl = $('#streamerFilter'), sortModeEl = $('#sortMode');
+const totalBadgeEl = $('#totalBadge');
+const listHeadEl = $('#listHead');
+
+function escapeHtml(str){
+  return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// songs.jsonを取得する。no-cacheは毎回サーバーに更新の有無を確認する指定
+// （変更がなければ本体は再ダウンロードされない）
+async function fetchSongs(){
+  const res = await fetch(DATA_URL, { cache: 'no-cache' });
+  if(!res.ok) throw new Error('HTTP ' + res.status);
+  return res.json();
+}
+
+// 読み込みに成功したら、総曲数と配信者一覧を画面に反映する
+function loadSongs(){
+  const promise = fetchSongs().then(songs => {
+    applySummary(songs);
+    return songs;
+  });
+  promise.catch(() => {
+    if(songsPromise === promise) songsPromise = null; // 次の検索で再取得する
+    totalBadgeEl.textContent = '曲データの読み込みに失敗しました';
+  });
+  songsPromise = promise;
+  return promise;
+}
+
+function applySummary(songs){
+  totalBadgeEl.innerHTML = '現在 <b>' + songs.length + '</b> 曲を収録';
+  const streamers = [...new Set(songs.map(s => s.streamer).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, 'ja'));
+  renderStreamerOptions(streamers);
+}
+
+// 配信者プルダウンを作り直す。選択中の配信者がまだ存在すれば選択状態を維持する
+function renderStreamerOptions(streamers){
+  const selected = streamerFilterEl.value;
+  streamerFilterEl.innerHTML = '<option value="">配信者：すべて</option>' +
+    streamers.map(s=>`<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+  if(selected && streamers.includes(selected)) streamerFilterEl.value = selected;
+}
+
+// Code.gsのsearchSongsと同じ絞り込み
+function filterSongs(songs, query, streamer){
+  const keywords = query.toLowerCase().split(/[\s\u3000]+/).filter(Boolean);
+  return songs.filter(song => {
+    if(streamer && song.streamer !== streamer) return false;
+    const haystack = (song.streamer + ' ' + song.songTitle + ' ' + song.artist).toLowerCase();
+    return keywords.every(k => haystack.includes(k));
+  });
+}
+
+// 「検索」ボタン、またはEnterキーで実行
+async function runSearch(){
+  const query = searchEl.value.trim();
+  const streamer = streamerFilterEl.value;
+  if (!query && !streamer) {
+    hasSearched = false;
+    countBadge.style.display = 'none';
+    statusEl.style.display = 'none';
+    listHeadEl.style.display = 'none';
+    listEl.innerHTML = `<div class="empty">検索条件を入力してください。<br>曲名・歌手名・配信者名のいずれかで絞り込む必要があります。</div>`;
+    return;
+  }
+  hasSearched = true;
+  statusEl.style.display = 'block';
+  statusEl.textContent = '検索中…';
+  listHeadEl.style.display = 'none';
+  listEl.innerHTML = '';
+  countBadge.style.display = 'none';
+  try {
+    const songs = await (songsPromise || loadSongs());
+    // 読み込み待ちの間に条件が変わった場合は、後から実行した検索に任せる
+    if(query !== searchEl.value.trim() || streamer !== streamerFilterEl.value) return;
+    currentResults = filterSongs(songs, query, streamer);
+    renderSorted();
+  } catch(err) {
+    onError(err);
+  }
+}
+function onError(err){
+  statusEl.style.display = 'block';
+  statusEl.textContent = '検索に失敗しました: ' + (err && err.message ? err.message : err);
+}
+
+function compareDates(a,b,desc){
+  const av=a.streamDate||'', bv=b.streamDate||'';
+  if(!av && !bv) return 0;
+  if(!av) return 1;
+  if(!bv) return -1;
+  return desc ? bv.localeCompare(av) : av.localeCompare(bv);
+}
+
+// ソートは既に手元にある検索結果を並べ替えるだけ
+function renderSorted(){
+  const mode = sortModeEl.value;
+  const arr = [...currentResults];
+  if(mode==='date-desc') arr.sort((a,b)=>compareDates(a,b,true));
+  else if(mode==='date-asc') arr.sort((a,b)=>compareDates(a,b,false));
+  else if(mode==='song') arr.sort((a,b)=>(a.songTitle||'').localeCompare(b.songTitle||'','ja'));
+  else if(mode==='streamer') arr.sort((a,b)=>(a.streamer||'').localeCompare(b.streamer||'','ja'));
+
+  countEl.textContent = currentResults.length;
+  countBadge.style.display = 'block';
+
+  if(arr.length===0){
+    statusEl.style.display='none';
+    listHeadEl.style.display = 'none';
+    listEl.innerHTML = `<div class="empty">条件に一致する曲が見つかりませんでした。</div>`;
+    return;
+  }
+  statusEl.style.display='none';
+  listHeadEl.style.display = 'grid';
+  listEl.innerHTML = arr.map((s,i)=>{
+    const hasLink = !!s.link;
+    const title = s.songTitle || '（曲名未入力）';
+    const artist = s.artist || '歌手名未入力';
+    return `
+    <div class="row">
+      <div class="idx">${String(i+1).padStart(2,'0')}</div>
+      <div class="title-cell">
+        <div class="song-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+        <div class="artist-line" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+      </div>
+      <div class="artist" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+      <div class="details">
+        <div class="streamer-cell">${s.streamer ? `<span class="badge" title="${escapeHtml(s.streamer)}">${escapeHtml(s.streamer)}</span>` : `<span class="badge badge-empty">-</span>`}</div>
+        <div class="date">${escapeHtml(s.streamDate || '-')}</div>
+      </div>
+      <a class="link-btn ${hasLink?'':'disabled'}" href="${hasLink?escapeHtml(s.link):'#'}" target="_blank" rel="noopener">▶ 再生</a>
+    </div>`;
+  }).join('');
+}
+
+$('#searchBtn').addEventListener('click', runSearch);
+searchEl.addEventListener('keydown', e => { if(e.key === 'Enter') runSearch(); });
+streamerFilterEl.addEventListener('change', () => { if(hasSearched) runSearch(); });
+sortModeEl.addEventListener('change', () => { if(hasSearched) renderSorted(); });
+
+const refreshBtn = $('#refreshBtn');
+const refreshBtnDefaultText = refreshBtn.textContent;
+refreshBtn.addEventListener('click', async () => {
+  refreshBtn.disabled = true;
+  refreshBtn.textContent = '更新中…';
+  try {
+    const songs = await fetchSongs(); // 失敗した場合は今のデータをそのまま使う
+    songsPromise = Promise.resolve(songs);
+    applySummary(songs);
+    refreshBtn.textContent = '更新しました ✓';
+    if (hasSearched) runSearch();
+  } catch(e) {
+    refreshBtn.textContent = '更新に失敗しました';
+  }
+  setTimeout(() => { refreshBtn.textContent = refreshBtnDefaultText; refreshBtn.disabled = false; }, 1500);
+});
+
+// 初期状態：案内文だけ表示し、曲データは裏で読み込んでおく
+listEl.innerHTML = `<div class="empty">🔍 曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。</div>`;
+loadSongs();
+</script>
+</body>
+</html>

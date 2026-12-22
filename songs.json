@@ -1,0 +1,37 @@
+[
+ {
+  "streamer": "テスト配信者A",
+  "songTitle": "サンプルソング",
+  "artist": "架空アーティスト",
+  "streamDate": "2026-12-01 21:00",
+  "link": "https://www.youtube.com/"
+ },
+ {
+  "streamer": "テスト配信者A",
+  "songTitle": "テストの歌",
+  "artist": "ダミーバンド",
+  "streamDate": "2026-12-01 21:05",
+  "link": "https://www.youtube.com/"
+ },
+ {
+  "streamer": "テスト配信者B",
+  "songTitle": "サンプルソング",
+  "artist": "架空アーティスト",
+  "streamDate": "2026-12-10 20:30",
+  "link": "https://www.youtube.com/"
+ },
+ {
+  "streamer": "テスト配信者B",
+  "songTitle": "星空テスト",
+  "artist": "見本シンガー",
+  "streamDate": "2026-12-10 20:36",
+  "link": "https://www.youtube.com/"
+ },
+ {
+  "streamer": "テスト配信者C",
+  "songTitle": "動作確認マーチ",
+  "artist": "ダミーバンド",
+  "streamDate": "2026-12-20 22:00",
+  "link": "https://www.youtube.com/"
+ }
+]
