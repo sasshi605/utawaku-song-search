@@ -88,7 +88,7 @@
   /* 曲名セル。PCでは曲名のみ、スマホでは曲名の下に歌手名を添える */
   .title-cell{grid-area:title;min-width:0;}
   .song-title{
-    min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15;
     font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', sans-serif;font-size:15px;font-weight:600;color:var(--ink);
   }
   .artist-line{display:none;} /* PCでは非表示（歌手名は独立列で表示するため） */
@@ -97,7 +97,7 @@
      親.rowの列にそのまま参加させる */
   .details{display:contents;}
   .artist{
-    grid-area:artist;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    grid-area:artist;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15;
     color:var(--ink-secondary);font-size:13px;
   }
   .streamer-cell{grid-area:streamer;min-width:0;}
@@ -136,7 +136,7 @@
       row-gap:8px;
       padding:13px 4px;
     }
-    .song-title{font-size:14.5px;white-space:normal;overflow-wrap:anywhere;}
+    .song-title{font-size:14.5px;line-height:normal;}
     .artist-line{
       display:block;margin-top:3px;
       font-size:12.5px;color:var(--ink-secondary);
