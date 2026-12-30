@@ -249,8 +249,8 @@ function loadSongs(){
 
 function applySummary(songs){
   totalBadgeEl.innerHTML = '現在 <b>' + songs.length + '</b> 曲を収録';
-  // プルダウンには、1人だけの名義で曲がある配信者を並べる
-  const streamers = [...new Set(songs.map(s => splitStreamers(s.streamer)).filter(n => n.length === 1).map(n => n[0]))]
+  // プルダウンには、コラボだけの人も含めて全員の名前を並べる
+  const streamers = [...new Set(songs.flatMap(s => splitStreamers(s.streamer)))]
     .sort((a, b) => a.localeCompare(b, 'ja'));
   renderStreamerOptions(streamers);
 }
