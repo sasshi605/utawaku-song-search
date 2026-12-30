@@ -107,6 +107,11 @@
     color:var(--badge-ink);background:var(--badge-bg);
     padding:4px 10px;border-radius:12px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;
   }
+  .mv{
+    display:inline-block;margin-left:6px;padding:1px 5px;
+    border:1px solid var(--ink-faint);border-radius:4px;
+    font-size:10px;font-weight:700;color:var(--ink-faint);vertical-align:middle;
+  }
   .badge-empty{color:var(--ink-faint);background:transparent;border:1px solid var(--line);}
   .date{
     grid-area:date;text-align:right;font-family:'JetBrains Mono', monospace;
@@ -162,7 +167,7 @@
 <div class="wrap">
   <div class="eyebrow">Setlist Search</div>
   <h1>歌枠ソング検索</h1>
-  <p class="sub">曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。<br>スペースで区切ると、すべての語を含む曲に絞り込めます。</p>
+  <p class="sub">曲名・歌手名・配信者で検索できます。<br>スペースで区切ると絞り込み、「MV」と入力するとMVだけを表示します。</p>
 
   <!-- 総曲数と検索結果件数の表示エリア -->
   <p class="count-badge" id="totalBadge" style="display:block;">総曲数を読み込み中…</p>
@@ -170,7 +175,7 @@
 
   <!-- 検索フォーム・フィルタ・並び替えツールバー -->
   <div class="toolbar">
-    <input id="search" type="text" placeholder="曲名・歌手名・配信者で検索（スペース区切りでAND検索）">
+    <input id="search" type="text" placeholder="曲名・歌手名・配信者・MV">
     <select id="streamerFilter"><option value="">配信者：すべて</option></select>
     <select id="sortMode">
       <option value="date-desc">配信日時が新しい順</option>
@@ -244,13 +249,21 @@ function renderStreamerOptions(streamers){
   if(selected && streamers.includes(selected)) streamerFilterEl.value = selected;
 }
 
+// MVの判定：リンクに t=（開始位置）がないか、t=0 の曲
+function isMv(song){
+  if(!song.link) return false;
+  const t = song.link.match(/[?&]t=(\d+)/);
+  return !t || Number(t[1]) === 0;
+}
+
 // 検索語をスペースで区切り、すべての語を含む曲に絞り込む（配信者を選んでいれば完全一致で絞る）
 function filterSongs(songs, query, streamer){
   const keywords = query.toLowerCase().split(/[\s\u3000]+/).filter(Boolean);
   return songs.filter(song => {
     if(streamer && song.streamer !== streamer) return false;
     const haystack = (song.streamer + ' ' + song.songTitle + ' ' + song.artist).toLowerCase();
-    return keywords.every(k => haystack.includes(k));
+    // 「mv」という語は文字検索ではなく、MVの判定で絞り込む
+    return keywords.every(k => k === 'mv' ? isMv(song) : haystack.includes(k));
   });
 }
 
@@ -263,7 +276,7 @@ async function runSearch(){
     countBadge.style.display = 'none';
     statusEl.style.display = 'none';
     listHeadEl.style.display = 'none';
-    listEl.innerHTML = `<div class="empty">検索条件を入力してください。<br>曲名・歌手名・配信者名のいずれかで絞り込む必要があります。</div>`;
+    listEl.innerHTML = `<div class="empty">検索語を入力するか、配信者を選んでください</div>`;
     return;
   }
   hasSearched = true;
@@ -323,7 +336,7 @@ function renderSorted(){
     <div class="row">
       <div class="idx">${String(i+1).padStart(2,'0')}</div>
       <div class="title-cell">
-        <div class="song-title" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
+        <div class="song-title" title="${escapeHtml(title)}">${escapeHtml(title)}${isMv(s) ? '<span class="mv">MV</span>' : ''}</div>
         <div class="artist-line" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
       </div>
       <div class="artist" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
@@ -342,7 +355,7 @@ streamerFilterEl.addEventListener('change', () => { if(hasSearched) runSearch();
 sortModeEl.addEventListener('change', () => { if(hasSearched) renderSorted(); });
 
 // 初期状態：案内文だけ表示し、曲データは裏で読み込んでおく
-listEl.innerHTML = `<div class="empty">🔍 曲名・歌手名・配信者のいずれかを入力して「検索」を押してください。</div>`;
+listEl.innerHTML = `<div class="empty">🔍 「検索」を押すと、ここに結果が表示されます</div>`;
 loadSongs();
 </script>
 </body>
