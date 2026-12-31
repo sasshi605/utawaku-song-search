@@ -273,12 +273,18 @@ function isMv(song){
   return !t || Number(t[1]) === 0;
 }
 
+// 検索の比較用にそろえる：全角と半角（NFKC）、英字の大文字と小文字、カタカナとひらがなを区別しない
+function normalizeText(text){
+  return String(text || '').normalize('NFKC').toLowerCase()
+    .replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+
 // 検索語をスペースで区切り、すべての語を含む曲に絞り込む（配信者を選んでいれば、その人のコラボも含めて絞る）
 function filterSongs(songs, query, streamer){
-  const keywords = query.toLowerCase().split(/[\s\u3000]+/).filter(Boolean);
+  const keywords = normalizeText(query).split(/[\s\u3000]+/).filter(Boolean);
   return songs.filter(song => {
     if(streamer && !splitStreamers(song.streamer).includes(streamer)) return false;
-    const haystack = (song.streamer + ' ' + song.songTitle + ' ' + song.artist).toLowerCase();
+    const haystack = normalizeText(song.streamer + ' ' + song.songTitle + ' ' + song.artist);
     // 「mv」という語は文字検索ではなく、MVの判定で絞り込む
     return keywords.every(k => k === 'mv' ? isMv(song) : haystack.includes(k));
   });
