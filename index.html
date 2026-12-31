@@ -366,8 +366,23 @@ function renderSorted(){
   }).join('');
 }
 
-$('#searchBtn').addEventListener('click', runSearch);
-searchEl.addEventListener('keydown', e => { if(e.key === 'Enter') runSearch(); });
+// 検索回数を記録する（回数だけで、検索した内容は送らない）。
+// 計測タグが読み込めない環境では何もしない
+function countSearch(){
+  if(!searchEl.value.trim() && !streamerFilterEl.value) return; // 条件なしは数えない
+  try {
+    if(window.goatcounter && window.goatcounter.count){
+      window.goatcounter.count({ path: 'search', title: '検索', event: true });
+    }
+  } catch(e) {} // 計測の失敗で検索を止めない
+}
+
+$('#searchBtn').addEventListener('click', () => { countSearch(); runSearch(); });
+searchEl.addEventListener('keydown', e => {
+  if(e.key !== 'Enter') return;
+  if(!e.isComposing) countSearch(); // 日本語入力の確定のEnterは数えない
+  runSearch();
+});
 streamerFilterEl.addEventListener('change', () => { if(hasSearched) runSearch(); });
 sortModeEl.addEventListener('change', () => { if(hasSearched) renderSorted(); });
 
@@ -375,5 +390,7 @@ sortModeEl.addEventListener('change', () => { if(hasSearched) renderSorted(); })
 listEl.innerHTML = `<div class="empty">🔍 「検索」を押すと、ここに結果が表示されます</div>`;
 loadSongs();
 </script>
+<!-- アクセス数の計測（GoatCounter） -->
+<script data-goatcounter="https://utawaku.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
