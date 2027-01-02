@@ -321,6 +321,17 @@ function applySummary(songs){
   const streamers = [...new Set(songs.flatMap(s => splitStreamers(s.streamer)))]
     .sort((a, b) => a.localeCompare(b, 'ja'));
   renderStreamerOptions(streamers);
+  applyStreamerParam(streamers);
+}
+
+// URLの ?streamer=名前 で、プルダウンを選んだ状態にする（最初の読み込みのときだけ）。
+// 一致する名前がなければ何もしない。検索を実行した後は、選択を変えない
+let streamerParamDone = false;
+function applyStreamerParam(streamers){
+  if(streamerParamDone) return;
+  streamerParamDone = true;
+  const name = new URLSearchParams(location.search).get('streamer');
+  if(!hasSearched && !streamerFilterEl.value && name && streamers.includes(name)) streamerFilterEl.value = name;
 }
 
 // 配信者プルダウンを作り直す。選択中の配信者がまだ存在すれば選択状態を維持する
