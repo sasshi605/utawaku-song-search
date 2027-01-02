@@ -64,7 +64,7 @@
   #status{color:var(--ink-faint);font-size:13px;padding:20px 4px;}
   #list{display:flex;flex-direction:column;overflow-x:auto;}
 
-  /* ヘッダー行（列名、PCのみ。6列のグリッド幅を下の .row と揃えている） */
+  /* ヘッダー行（列名、PCのみ。グリッド幅を下の .row と揃えている） */
   .list-head{
     display:grid;
     grid-template-columns:30px minmax(120px,40fr) minmax(90px,35fr) minmax(90px,25fr) 118px 74px;
@@ -75,7 +75,7 @@
   }
   .list-head span:last-child{text-align:right;}
 
-  /* 検索結果の1行分のレイアウト（PC表示時は6列の横並び） */
+  /* 検索結果の1行分のレイアウト（PC・スマホの並びは末尾の @media で指定） */
   .row{
     display:grid;
     grid-template-columns:30px minmax(120px,40fr) minmax(90px,35fr) minmax(90px,25fr) 118px 74px;
@@ -161,6 +161,40 @@
     .streamer-cell{min-width:0;}
     .date{text-align:right;flex:0 0 auto;}
   }
+
+  /* アーカイブ動画のタイトル（1行で、入りきらない分は「…」） */
+  .video-title{
+    grid-area:vtitle;min-width:0;max-width:100%;font-size:11px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  /* 列見出し：濃い色の帯にして、スクロールしても検索欄の下に残す（--head-top は検索欄の高さ） */
+  .list-head{position:sticky;top:var(--head-top, 58px);z-index:4;background:#625d74;color:#fff;border-radius:6px;border-bottom:none;padding:9px 6px;font-size:12px;font-weight:700;}
+  /* 色は使わず、サイズと太さで区別する（曲名と配信者名を太く、日時と再生ボタンは控えめ） */
+  .video-title, .artist, .artist-line{color:#6a6678;}
+  .badge:not(.badge-empty){background:transparent;padding:0;color:var(--ink);font-family:inherit;font-weight:700;}
+  .date{color:#8a8698;}
+  .link-btn:not(.disabled){background:#f0d49a;}
+  /* PC表示：左の列に曲名／歌手名、右の列にアーカイブ名／配信者を縦に重ねる（幅は40:60） */
+  @media (min-width: 641px){
+    .list-head, .row{grid-template-columns:30px minmax(120px,40fr) minmax(160px,60fr) 118px 74px;}
+    .list-head{line-height:1.5;}
+    .row{grid-template-areas:"idx title vtitle date play" "idx artist streamer date play";row-gap:3px;}
+    .song-title{font-size:16px;font-weight:700;}
+    .artist{padding-left:42px;font-size:12px;align-self:start;}
+    .video-title{font-size:12px;}
+    .streamer-cell{align-self:start;}
+    .badge:not(.badge-empty){font-size:14px;}
+  }
+  /* スマホ表示：曲の情報と配信の情報の間は点線、曲と曲の間は太線で区切る */
+  @media (max-width: 640px){
+    .row{
+      grid-template-areas:"idx title play" "idx vtitle vtitle" "details details details";
+      row-gap:0;border-bottom:2px solid #cfcbd9;
+    }
+    .row:first-child{border-top:2px solid #cfcbd9;}
+    .video-title{margin-top:4px;padding-top:3px;border-top:1px dashed #cfcbd9;}
+    .details{padding-left:36px;margin-top:1px;}
+  }
 </style>
 </head>
 
@@ -193,7 +227,7 @@
   <!-- 検索結果のリスト表示エリア -->
   <div id="status"></div>
   <div class="list-head" id="listHead" style="display:none;">
-    <span></span><span class="th-title">曲名</span><span>歌手名</span><span>配信者</span><span>配信日時</span><span>再生</span>
+    <span></span><span class="th-title">曲名<br>歌手名</span><span>アーカイブ名<br>配信者</span><span>配信日時</span><span>再生</span>
   </div>
   <div id="list"></div>
 </div>
@@ -294,6 +328,7 @@ function filterSongs(songs, query, streamer, mvOnly){
 
 // 「検索」ボタン、またはEnterキーで実行
 async function runSearch(){
+  pageRows = []; // 前の検索結果が後から追加されないようにする
   const query = searchEl.value.trim();
   const streamer = streamerFilterEl.value;
   const mvOnly = mvOnlyEl.checked;
@@ -334,6 +369,26 @@ function compareDates(a,b,desc){
   return desc ? bv.localeCompare(av) : av.localeCompare(bv);
 }
 
+// 検索結果は100件ずつ画面に追加する
+const PAGE_SIZE = 100;
+let pageRows = [], pageCount = 0;
+function appendRows(){
+  if(pageCount >= pageRows.length) return;
+  const start = pageCount;
+  const part = pageRows.slice(start, start + PAGE_SIZE);
+  listEl.insertAdjacentHTML('beforeend', part.map((s,i) => rowHtml(s, start + i)).join(''));
+  pageCount += part.length;
+}
+// 一覧の下端が近づいたら、次の100件を追加する
+window.addEventListener('scroll', () => {
+  if(listEl.getBoundingClientRect().bottom < window.innerHeight + 800) appendRows();
+}, { passive: true });
+
+// 検索欄の高さは画面幅で変わるので、測って列見出しの固定位置にする
+new ResizeObserver(entries => {
+  document.documentElement.style.setProperty('--head-top', entries[0].target.offsetHeight + 'px');
+}).observe($('.toolbar'));
+
 // ソートは既に手元にある検索結果を並べ替えるだけ
 function renderSorted(){
   const mode = sortModeEl.value;
@@ -346,6 +401,8 @@ function renderSorted(){
   countEl.textContent = currentResults.length;
   countBadge.style.display = 'block';
 
+  pageRows = arr;
+  pageCount = 0;
   if(arr.length===0){
     statusEl.style.display='none';
     listHeadEl.style.display = 'none';
@@ -354,25 +411,31 @@ function renderSorted(){
   }
   statusEl.style.display='none';
   listHeadEl.style.display = 'grid';
-  listEl.innerHTML = arr.map((s,i)=>{
-    const hasLink = !!s.link;
-    const title = s.songTitle || '（曲名未入力）';
-    const artist = s.artist || '歌手名未入力';
-    return `
-    <div class="row">
-      <div class="idx">${String(i+1).padStart(2,'0')}</div>
-      <div class="title-cell">
-        <div class="song-title" title="${escapeHtml(title)}">${escapeHtml(title)}${isMv(s) ? '<span class="mv">MV</span>' : ''}</div>
-        <div class="artist-line" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
-      </div>
-      <div class="artist" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
-      <div class="details">
-        <div class="streamer-cell">${s.streamer ? `<span class="badge" title="${escapeHtml(s.streamer)}">${escapeHtml(s.streamer)}</span>` : `<span class="badge badge-empty">-</span>`}</div>
-        <div class="date">${escapeHtml(s.streamDate || '-')}</div>
-      </div>
-      <a class="link-btn ${hasLink?'':'disabled'}" href="${hasLink?escapeHtml(s.link):'#'}" target="_blank" rel="noopener">▶ 再生</a>
-    </div>`;
-  }).join('');
+  listEl.innerHTML = '';
+  appendRows(); // 最初の100件だけ描き、続きはスクロールに合わせて追加する
+}
+
+// 検索結果の1行分のHTML（i は0から始まる順番）
+function rowHtml(s, i){
+  const hasLink = !!s.link;
+  const title = s.songTitle || '（曲名未入力）';
+  const artist = s.artist || '歌手名未入力';
+  const archiveTitle = s.archiveTitle || '';
+  return `
+  <div class="row">
+    <div class="idx">${String(i+1).padStart(2,'0')}</div>
+    <div class="title-cell">
+      <div class="song-title" title="${escapeHtml(title)}">${escapeHtml(title)}${isMv(s) ? '<span class="mv">MV</span>' : ''}</div>
+      <div class="artist-line" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+    </div>
+    <div class="artist" title="${escapeHtml(artist)}">${escapeHtml(artist)}</div>
+    <div class="video-title" title="${escapeHtml(archiveTitle)}">${escapeHtml(archiveTitle)}</div>
+    <div class="details">
+      <div class="streamer-cell">${s.streamer ? `<span class="badge" title="${escapeHtml(s.streamer)}">${escapeHtml(s.streamer)}</span>` : `<span class="badge badge-empty">-</span>`}</div>
+      <div class="date">${escapeHtml(s.streamDate || '-')}</div>
+    </div>
+    <a class="link-btn ${hasLink?'':'disabled'}" href="${hasLink?escapeHtml(s.link):'#'}" target="_blank" rel="noopener">▶ 再生</a>
+  </div>`;
 }
 
 // 検索回数を記録する（回数だけで、検索した内容は送らない）。
