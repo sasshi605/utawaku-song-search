@@ -6,9 +6,9 @@
 <meta name="robots" content="noindex">
 <title>歌枠ソング検索</title>
 <link rel="icon" type="image/png" href="icon.png">
-<!-- Google Fontsから日本語フォントと等幅フォントを読み込み -->
+<!-- Google Fontsから等幅フォントを読み込み（日本語は端末の標準フォント） -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 
 <!-- ==========================================================================
      1. デザイン・レイアウト定義（CSS）
@@ -27,14 +27,14 @@
   body{
     background:radial-gradient(ellipse 900px 500px at 50% -10%, #fff3dc 0%, var(--bg) 60%);
     color:var(--ink);
-    font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', -apple-system, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+    font-family:'Meiryo UI', 'Meiryo', -apple-system, 'Hiragino Sans', 'Yu Gothic', sans-serif;
     min-height:100vh;
     padding:36px 18px 60px;
   }
   .wrap{max-width:1200px;margin:0 auto;}
 
   /* タイトル周りの装飾 */
-  h1{font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', sans-serif; font-weight:600; font-size:30px; margin:0 0 8px;}
+  h1{font-family:'Meiryo UI', 'Meiryo', sans-serif; font-weight:600; font-size:30px; margin:0 0 8px;}
   .sub{color:var(--ink-secondary);font-size:13.5px;margin:0;}
   .count-badge{font-family:'JetBrains Mono', monospace;color:var(--ink-faint);font-size:12px;margin-top:10px;}
   .count-badge b{color:var(--ink-secondary);}
@@ -91,7 +91,7 @@
   .list-head .th-title{padding-left:42px;}
   .song-title{
     min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.15;
-    font-family:'Meiryo UI', 'Meiryo', 'Zen Kaku Gothic New', sans-serif;font-size:15px;font-weight:600;color:var(--ink);
+    font-family:'Meiryo UI', 'Meiryo', sans-serif;font-size:15px;font-weight:600;color:var(--ink);
   }
   .artist-line{display:none;} /* PCでは非表示（歌手名は独立列で表示するため） */
 
@@ -105,7 +105,7 @@
   .streamer-cell{grid-area:streamer;min-width:0;}
   .badge{
     display:inline-block;max-width:100%;
-    font-family:'Zen Kaku Gothic New', sans-serif;font-size:12px;font-weight:700;
+    font-family:sans-serif;font-size:12px;font-weight:700;
     color:var(--badge-ink);background:var(--badge-bg);
     padding:4px 10px;border-radius:12px;white-space:normal;overflow-wrap:anywhere;line-height:1.15;
   }
@@ -195,6 +195,28 @@
     .video-title{margin-top:4px;padding-top:3px;border-top:1px dashed #cfcbd9;}
     .details{padding-left:36px;margin-top:1px;}
   }
+  /* スマホ表示：文字を大きくして行間を詰める */
+  @media (max-width: 640px){
+    .row{padding:8px 4px;row-gap:0;}
+    .song-title{font-size:16px;line-height:1.25;}
+    .artist-line{font-size:14px;line-height:1.25;margin-top:1px;}
+    .video-title{font-size:13px;margin-top:3px;padding-top:2px;}
+    .details{margin-top:2px;}
+    .badge, .badge:not(.badge-empty){font-size:14px;}
+    .date, .link-btn{font-size:13px;}
+  }
+  /* PC表示：小さめの文字を大きくする（日時の列も広げる） */
+  @media (min-width: 641px){
+    .list-head, .row{grid-template-columns:30px minmax(120px,40fr) minmax(160px,60fr) 134px 74px;}
+    .artist{font-size:14px;}
+    .video-title{font-size:13px;}
+    .badge:not(.badge-empty){font-size:14px;font-weight:700;color:#4d495c;}
+    .artist{color:#4d495c;}
+    .date, .link-btn{font-size:13px;}
+    .idx, .list-head{font-size:13px;}
+  }
+  /* 番号・日時・再生ボタンも本文と同じフォントにする（数字は等幅のまま） */
+  .idx, .date, .link-btn{font-family:inherit;font-variant-numeric:tabular-nums;}
 </style>
 </head>
 
