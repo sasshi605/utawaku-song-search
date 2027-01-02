@@ -217,6 +217,13 @@
   }
   /* 番号・日時・再生ボタンも本文と同じフォントにする（数字は等幅のまま） */
   .idx, .date, .link-btn{font-family:inherit;font-variant-numeric:tabular-nums;}
+  /* PC表示：列見出し「配信日時」「再生」と中身を列の中央にそろえる */
+  @media (min-width: 641px){
+    .list-head span:last-child{text-align:center;}
+    .link-btn{justify-self:center;}
+    .list-head span:nth-child(4){text-align:center;}
+    .date{text-align:center;}
+  }
 </style>
 </head>
 
