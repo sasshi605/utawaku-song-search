@@ -47,6 +47,12 @@
   }
   input:focus, select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(224,166,58,0.22);}
   #search{flex:1 1 220px;min-width:160px;}
+  /* 「MVのみ」チェックボックス */
+  .mv-only{
+    display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap;cursor:pointer;
+    background:var(--bg-alt);border:1px solid var(--line);border-radius:8px;padding:0 12px;min-height:40px;
+  }
+  .mv-only input{margin:0;width:16px;height:16px;accent-color:var(--accent);}
   .btn{
     font-family:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);
     background:var(--bg-alt);color:var(--ink);border-radius:8px;padding:10px 14px;cursor:pointer;
@@ -164,7 +170,7 @@
 <body>
 <div class="wrap">
   <h1>歌枠ソング検索</h1>
-  <p class="sub">曲名・歌手名・配信者で検索できます。<br>スペースで区切ると絞り込み、「MV」と入力するとMVだけを表示します。</p>
+  <p class="sub">曲名・歌手名・配信者で検索できます。<br>スペースで区切ると、さらに絞り込めます。</p>
 
   <!-- 総曲数と検索結果件数の表示エリア -->
   <p class="count-badge" id="totalBadge" style="display:block;">総曲数を読み込み中…</p>
@@ -172,8 +178,9 @@
 
   <!-- 検索フォーム・フィルタ・並び替えツールバー -->
   <div class="toolbar">
-    <input id="search" type="text" placeholder="曲名・歌手名・配信者・MV">
+    <input id="search" type="text" placeholder="曲名・歌手名・配信者">
     <select id="streamerFilter"><option value="">配信者：すべて</option></select>
+    <label class="mv-only"><input type="checkbox" id="mvOnly">MVのみ</label>
     <select id="sortMode">
       <option value="date-desc">配信日時が新しい順</option>
       <option value="date-asc">配信日時が古い順</option>
@@ -202,6 +209,7 @@ let hasSearched = false;
 const $ = s => document.querySelector(s);
 const listEl = $('#list'), statusEl = $('#status'), countEl = $('#countNum'), countBadge = $('#countBadge');
 const searchEl = $('#search'), streamerFilterEl = $('#streamerFilter'), sortModeEl = $('#sortMode');
+const mvOnlyEl = $('#mvOnly');
 const totalBadgeEl = $('#totalBadge');
 const listHeadEl = $('#listHead');
 
@@ -274,13 +282,13 @@ function normalizeText(text){
 }
 
 // 検索語をスペースで区切り、すべての語を含む曲に絞り込む（配信者を選んでいれば、その人のコラボも含めて絞る）
-function filterSongs(songs, query, streamer){
+function filterSongs(songs, query, streamer, mvOnly){
   const keywords = normalizeText(query).split(/[\s\u3000]+/).filter(Boolean);
   return songs.filter(song => {
     if(streamer && !splitStreamers(song.streamer).includes(streamer)) return false;
+    if(mvOnly && !isMv(song)) return false;
     const haystack = normalizeText(song.streamer + ' ' + song.songTitle + ' ' + song.artist);
-    // 「mv」という語は文字検索ではなく、MVの判定で絞り込む
-    return keywords.every(k => k === 'mv' ? isMv(song) : haystack.includes(k));
+    return keywords.every(k => haystack.includes(k));
   });
 }
 
@@ -288,12 +296,13 @@ function filterSongs(songs, query, streamer){
 async function runSearch(){
   const query = searchEl.value.trim();
   const streamer = streamerFilterEl.value;
-  if (!query && !streamer) {
+  const mvOnly = mvOnlyEl.checked;
+  if (!query && !streamer && !mvOnly) {
     hasSearched = false;
     countBadge.style.display = 'none';
     statusEl.style.display = 'none';
     listHeadEl.style.display = 'none';
-    listEl.innerHTML = `<div class="empty">検索語を入力するか、配信者を選んでください</div>`;
+    listEl.innerHTML = `<div class="empty">検索語を入力するか、配信者か「MVのみ」を選んでください</div>`;
     return;
   }
   hasSearched = true;
@@ -305,8 +314,8 @@ async function runSearch(){
   try {
     const songs = await (songsPromise || loadSongs());
     // 読み込み待ちの間に条件が変わった場合は、後から実行した検索に任せる
-    if(query !== searchEl.value.trim() || streamer !== streamerFilterEl.value) return;
-    currentResults = filterSongs(songs, query, streamer);
+    if(query !== searchEl.value.trim() || streamer !== streamerFilterEl.value || mvOnly !== mvOnlyEl.checked) return;
+    currentResults = filterSongs(songs, query, streamer, mvOnly);
     renderSorted();
   } catch(err) {
     onError(err);
@@ -369,7 +378,7 @@ function renderSorted(){
 // 検索回数を記録する（回数だけで、検索した内容は送らない）。
 // 計測タグが読み込めない環境では何もしない
 function countSearch(){
-  if(!searchEl.value.trim() && !streamerFilterEl.value) return; // 条件なしは数えない
+  if(!searchEl.value.trim() && !streamerFilterEl.value && !mvOnlyEl.checked) return; // 条件なしは数えない
   try {
     if(window.goatcounter && window.goatcounter.count){
       window.goatcounter.count({ path: 'search', title: '検索', event: true });
@@ -384,6 +393,7 @@ searchEl.addEventListener('keydown', e => {
   runSearch();
 });
 streamerFilterEl.addEventListener('change', () => { if(hasSearched) runSearch(); });
+mvOnlyEl.addEventListener('change', () => { if(hasSearched) runSearch(); });
 sortModeEl.addEventListener('change', () => { if(hasSearched) renderSorted(); });
 
 // 初期状態：案内文だけ表示し、曲データは裏で読み込んでおく
